@@ -11,6 +11,7 @@ This project was created to develop practical Python programming skills, includi
 - Add new tasks.
 - Display all tasks.
 - Mark tasks as completed.
+- Rename tasks by ID.
 - Delete tasks by ID.
 - Store tasks in a JSON file.
 - Handle invalid input and file errors.
@@ -33,6 +34,10 @@ This project was created to develop practical Python programming skills, includi
 **Mark a task as completed:**
 
 `python3 main.py done 1`
+
+**Rename a task:**
+
+`python3 main.py edit 1 "Practice Python"`
 
 **Delete a task:**
 

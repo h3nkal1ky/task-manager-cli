@@ -36,6 +36,10 @@ def main() -> int:
     done_parser = commands.add_parser("done", help="Отметка задачи как выполненной")
     done_parser.add_argument("task_id", type=int)
 
+    edit_parser = commands.add_parser("edit", help="Изменение названия задачи")
+    edit_parser.add_argument("task_id", type=int)
+    edit_parser.add_argument("task_name")
+
     delete_parser = commands.add_parser("delete", help="Удаление задачи")
     delete_parser.add_argument("task_id", type=int)
 
@@ -95,6 +99,25 @@ def main() -> int:
 
             if not found:
                 print("Задача не найдена")
+                return 1
+
+        elif args.command == "edit":
+            if not args.task_name.strip():
+                print("Название задачи не может быть пустым")
+                return 1
+
+            for task in tasks:
+                if task["id"] == args.task_id:
+                    task["title"] = args.task_name
+                    break
+            else:
+                print("Задача не найдена")
+                return 1
+
+            try:
+                save_tasks(tasks)
+            except OSError:
+                print("Не удалось записать файл tasks.json")
                 return 1
 
         elif args.command == "delete":
