@@ -78,7 +78,9 @@ def test_delete(run_cli, tmp_path, existing_tasks):
     assert read_tasks(tmp_path) == [existing_tasks[1]]
 
 
-@pytest.mark.parametrize("args", [("done", "99"), ("edit", "99", "Git"), ("delete", "99")])
+@pytest.mark.parametrize(
+    "args", [("done", "99"), ("edit", "99", "Git"), ("delete", "99")]
+)
 def test_missing_task(run_cli, tmp_path, existing_tasks, capsys, args):
     assert run_cli(*args) == 1
     assert "Задача не найдена" in capsys.readouterr().out
@@ -118,6 +120,7 @@ def test_cli_process(tmp_path):
     result = subprocess.run(
         [sys.executable, str(script), "add", "Learn Python"],
         cwd=tmp_path,
+        check=False,
         capture_output=True,
         text=True,
         timeout=5,

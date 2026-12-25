@@ -1,37 +1,20 @@
-# Task Manager CLI
+from __future__ import annotations
 
-import json
 import argparse
-from pathlib import Path
+import json
+
+from storage import load_tasks, save_tasks
+from tasks import Task, add_task, complete_task, delete_task, edit_task
 
 
-def save_tasks(tasks):
-    path = Path("tasks.json")
-
-    with path.open("w", encoding="utf-8") as file:
-        json.dump(tasks, file, indent=4)
-
-
-def load_tasks():
-
-    try:
-        with Path("tasks.json").open("r", encoding="utf-8") as file:
-            tasks = json.load(file)
-            return tasks
-
-    except FileNotFoundError:
-        return []
-
-
-def main() -> int:
-
+def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Управление списком задач")
     commands = parser.add_subparsers(dest="command", required=True)
 
     add_parser = commands.add_parser("add", help="Добавление задачи")
     add_parser.add_argument("task_name")
 
-    list_parser = commands.add_parser("list", help="Просмотр списка задач")
+    commands.add_parser("list", help="Просмотр списка задач")
 
     done_parser = commands.add_parser("done", help="Отметка задачи как выполненной")
     done_parser.add_argument("task_id", type=int)
@@ -43,8 +26,32 @@ def main() -> int:
     delete_parser = commands.add_parser("delete", help="Удаление задачи")
     delete_parser.add_argument("task_id", type=int)
 
-    args = parser.parse_args()
+    return parser.parse_args()
 
+
+def print_tasks(tasks: list[Task]) -> None:
+    if not tasks:
+        print("Список задач пуст")
+        return
+
+    for task in tasks:
+        status = "Completed" if task["completed"] else "Pending"
+        print(f"{task['id']} {task['title']} {status}")
+
+
+def apply_change(args: argparse.Namespace, tasks: list[Task]) -> None:
+    if args.command == "add":
+        add_task(tasks, args.task_name)
+    elif args.command == "done":
+        complete_task(tasks, args.task_id)
+    elif args.command == "edit":
+        edit_task(tasks, args.task_id, args.task_name)
+    elif args.command == "delete":
+        delete_task(tasks, args.task_id)
+
+
+def main() -> int:
+    args = parse_args()
     try:
         tasks = load_tasks()
     except json.JSONDecodeError:
@@ -53,91 +60,25 @@ def main() -> int:
     except OSError:
         print("Не удалось прочитать файл tasks.json")
         return 1
-    else:
-        if args.command == "add":
-            if args.task_name.strip() == "":
-                print("Название задачи не может быть пустым")
-                return 1
-            else:
-                if not tasks:
-                    new_id = 1
-                else:
-                    new_id = max(task["id"] for task in tasks) + 1
 
-                cur_task = {"id": new_id, "title": args.task_name, "completed": False}
-                tasks.append(cur_task)
+    if args.command == "list":
+        print_tasks(tasks)
+        return 0
 
-                try:
-                    save_tasks(tasks)
-                except OSError:
-                    print("Не удалось записать файл tasks.json")
-                    return 1
+    try:
+        apply_change(args, tasks)
+    except ValueError:
+        print("Название задачи не может быть пустым")
+        return 1
+    except LookupError:
+        print("Задача не найдена")
+        return 1
 
-        elif args.command == "list":
-            if tasks:
-                for task in tasks:
-                    print(
-                        f"{task['id']} {task['title']} {'Completed' if task['completed'] == True else 'Pending'}"
-                    )
-            else:
-                print("Список задач пуст")
-
-        elif args.command == "done":
-            found = False
-
-            for task in tasks:
-                if task["id"] == args.task_id:
-                    task["completed"] = True
-                    found = True
-                    try:
-                        save_tasks(tasks)
-                    except OSError:
-                        print("Не удалось записать файл tasks.json")
-                        return 1
-                    else:
-                        break
-
-            if not found:
-                print("Задача не найдена")
-                return 1
-
-        elif args.command == "edit":
-            if not args.task_name.strip():
-                print("Название задачи не может быть пустым")
-                return 1
-
-            for task in tasks:
-                if task["id"] == args.task_id:
-                    task["title"] = args.task_name
-                    break
-            else:
-                print("Задача не найдена")
-                return 1
-
-            try:
-                save_tasks(tasks)
-            except OSError:
-                print("Не удалось записать файл tasks.json")
-                return 1
-
-        elif args.command == "delete":
-            found = False
-
-            for task in tasks:
-                if task["id"] == args.task_id:
-                    found = True
-                    tasks.remove(task)
-                    try:
-                        save_tasks(tasks)
-                    except OSError:
-                        print("Не удалось записать файл tasks.json")
-                        return 1
-                    else:
-                        break
-
-            if not found:
-                print("Задача не найдена")
-                return 1
+    try:
+        save_tasks(tasks)
+    except OSError:
+        print("Не удалось записать файл tasks.json")
+        return 1
 
     return 0
 
