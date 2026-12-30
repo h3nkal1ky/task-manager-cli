@@ -9,7 +9,7 @@ This project was created to develop practical Python programming skills, includi
 ## Features
 
 - Add new tasks.
-- Display all tasks.
+- Display all tasks or filter by completion status.
 - Mark tasks as completed.
 - Rename tasks by ID.
 - Delete tasks by ID.
@@ -30,6 +30,14 @@ This project was created to develop practical Python programming skills, includi
 **Display all tasks:**
 
 `python3 main.py list`
+
+**Display completed tasks:**
+
+`python3 main.py list --status completed`
+
+**Display pending tasks:**
+
+`python3 main.py list --status pending`
 
 **Mark a task as completed:**
 

@@ -14,7 +14,12 @@ def parse_args() -> argparse.Namespace:
     add_parser = commands.add_parser("add", help="Добавление задачи")
     add_parser.add_argument("task_name")
 
-    commands.add_parser("list", help="Просмотр списка задач")
+    list_parser = commands.add_parser("list", help="Просмотр списка задач")
+    list_parser.add_argument(
+        "--status",
+        choices=("completed", "pending"),
+        help="Показать только выполненные (completed) или невыполненные (pending) задачи",
+    )
 
     done_parser = commands.add_parser("done", help="Отметка задачи как выполненной")
     done_parser.add_argument("task_id", type=int)
@@ -62,6 +67,9 @@ def main() -> int:
         return 1
 
     if args.command == "list":
+        if args.status is not None:
+            completed = args.status == "completed"
+            tasks = [task for task in tasks if task["completed"] == completed]
         print_tasks(tasks)
         return 0
 
