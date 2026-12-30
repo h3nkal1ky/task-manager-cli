@@ -61,6 +61,29 @@ def test_list_tasks(run_cli, existing_tasks, capsys):
     ]
 
 
+@pytest.mark.parametrize(
+    "status, expected",
+    [("completed", "3 SQL Completed"), ("pending", "1 Python Pending")],
+)
+def test_list_by_status(run_cli, tmp_path, existing_tasks, capsys, status, expected):
+    assert run_cli("list", "--status", status) == 0
+    assert capsys.readouterr().out.splitlines() == [expected]
+    assert read_tasks(tmp_path) == existing_tasks
+
+
+def test_list_no_matching_tasks(run_cli, capsys):
+    assert run_cli("add", "Python") == 0
+    assert run_cli("list", "--status", "completed") == 0
+    assert capsys.readouterr().out == "Список задач пуст\n"
+
+
+def test_list_invalid_status(run_cli, capsys):
+    with pytest.raises(SystemExit) as error:
+        run_cli("list", "--status", "unknown")
+    assert error.value.code == 2
+    assert "--status" in capsys.readouterr().err
+
+
 def test_done(run_cli, tmp_path, existing_tasks):
     assert run_cli("done", "1") == 0
     expected = [{**existing_tasks[0], "completed": True}, existing_tasks[1]]
@@ -78,7 +101,9 @@ def test_delete(run_cli, tmp_path, existing_tasks):
     assert read_tasks(tmp_path) == [existing_tasks[1]]
 
 
-@pytest.mark.parametrize("args", [("done", "99"), ("edit", "99", "Git"), ("delete", "99")])
+@pytest.mark.parametrize(
+    "args", [("done", "99"), ("edit", "99", "Git"), ("delete", "99")]
+)
 def test_missing_task(run_cli, tmp_path, existing_tasks, capsys, args):
     assert run_cli(*args) == 1
     assert "Задача не найдена" in capsys.readouterr().out
@@ -118,6 +143,7 @@ def test_cli_process(tmp_path):
     result = subprocess.run(
         [sys.executable, str(script), "add", "Learn Python"],
         cwd=tmp_path,
+        check=False,
         capture_output=True,
         text=True,
         timeout=5,
